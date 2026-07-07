@@ -10,3 +10,10 @@ yarn-error.log*
 
 # Package files
 *.tgz
+
+# SQLite (post paso 04)
+data/
+*.db
+
+# Local credentials
+.env

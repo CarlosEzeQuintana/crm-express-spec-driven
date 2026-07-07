@@ -3,10 +3,6 @@ function addCustomer() {
     let address = document.getElementById("txtAddress").value;
     let salary = document.getElementById("txtSalary").value;
 
-    // console.log(name);
-    // console.log(address);
-    // console.log(salary);
-    
     const myHeaders = new Headers();
     myHeaders.append("Content-Type", "application/json");
 
@@ -21,10 +17,9 @@ function addCustomer() {
         headers: myHeaders,
         body: raw,
     };
-    
-    fetch("http://localhost:3000/customer/add", requestOptions)
-        .then((response) => response.text())
+
+    fetch(`${API_BASE}/customers`, requestOptions)
+        .then((response) => response.json())
         .then((result) => console.log(result))
         .catch((error) => console.error(error));
-
 }

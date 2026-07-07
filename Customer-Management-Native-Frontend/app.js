@@ -1,7 +1,7 @@
 loadCustomer();
 
 function loadCustomer() {
-    return fetch("http://localhost:3000/customer/get-all")
+    return fetch(`${API_BASE}/customers`)
         .then(response => response.json())
         .then(data => {
 
@@ -28,10 +28,9 @@ function loadCustomer() {
         })
 }
 
-
-
-
-
-
-
-
+function fillForm(row) {
+    document.getElementById("txtId").value = row.cells[0].innerHTML;
+    document.getElementById("txtName").value = row.cells[1].innerHTML;
+    document.getElementById("txtAddress").value = row.cells[2].innerHTML;
+    document.getElementById("txtSalary").value = row.cells[3].innerHTML;
+}

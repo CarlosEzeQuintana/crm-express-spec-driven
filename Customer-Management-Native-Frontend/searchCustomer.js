@@ -1,6 +1,11 @@
 function searchCustomer() {
-    fetch("http://localhost:3000/customer/search-by-id/" + document.getElementById("txtSearchId").value)
-        .then((response) => response.json())
+    fetch(`${API_BASE}/customers/${document.getElementById("txtSearchId").value}`)
+        .then((response) => {
+            if (!response.ok) {
+                throw new Error('Customer not found');
+            }
+            return response.json();
+        })
         .then((customer) => {
             document.getElementById("txtId").value = customer.id;
             document.getElementById("txtName").value = customer.name;

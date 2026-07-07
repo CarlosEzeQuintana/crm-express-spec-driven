@@ -1,8 +1,6 @@
-searchCustomer();
-
 function deleteCustomer() {
     const customerId = document.getElementById("txtId").value;
-    fetch("http://localhost:3000/customer/delete/" + customerId, {
+    fetch(`${API_BASE}/customers/${customerId}`, {
         method: "DELETE",
     })
         .then((response) => {
