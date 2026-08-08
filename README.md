@@ -1,211 +1,165 @@
-# Simple CRM Express — Workshop
+# Simple CRM — Express Workshop
 
-Proyecto base para el taller **Augmented Developer con Cursor** (Node.js + Express).
+CRM mínimo para gestionar **customers** e **interactions**. Backend REST con Node.js + Express + MySQL y frontend HTML/JS nativo. Pensado como material del workshop **Augmented Developer**.
 
-## Origen y motivo
+## Stack
 
-Este repositorio es un **clone adaptado** del proyecto open source [Nugi29/test-express-simple-customer-management-sys](https://github.com/Nugi29/test-express-simple-customer-management-sys): un CRUD sencillo de clientes con Express, MySQL y un frontend vanilla.
+| Capa | Tecnología |
+|------|------------|
+| API | Node.js, Express 5 |
+| Base de datos | MySQL 8 (`mysql2`) |
+| Frontend | HTML, Bootstrap 5, JavaScript (sin build) |
+| Infra local | Docker Compose (MySQL) |
 
-**¿Por qué partimos de ahí?**
+## Requisitos
 
-- **Tamaño acotado** — un dominio pequeño (clientes) que se entiende en minutos, sin perderse en un framework grande.
-- **Stack familiar** — Node, Express, SQL y HTML/JS: encaja con perfiles backend y fullstack.
-- **Espacio para mejorar** — el original concentra SQL en las rutas, usa endpoints poco RESTful y no tiene tests; el taller explora cómo refactorizar y extender eso con ayuda de Cursor.
-- **Progresión clara** — capas, segunda entidad, migración de BD, tests, reglas de Cursor y E2E: cada paso construye sobre el anterior.
+- [Node.js](https://nodejs.org/) 18+
+- [Docker](https://docs.docker.com/get-docker/) y Docker Compose (para MySQL)
+- Un navegador moderno
 
-**Modificaciones respecto al original** (detalle en la tabla más abajo):
+## Arranque rápido
 
-- Arquitectura en capas (Route → Controller → Service → Repository)
-- API REST en `/customers` + entidad `interactions` (1:N)
-- Seed automático, Docker Compose, variables de entorno y guías del taller en `docs/workshop/`
-- Punto de partida para migrar MySQL → SQLite, agregar tests y ampliar el frontend
+### 1. Clonar e instalar dependencias
 
-Crédito al autor original: [Nugi29](https://github.com/Nugi29).
-
-## Cómo se publica el repo (estrategia del taller)
-
-El material se distribuye como **repositorio público en GitHub, de solo lectura**:
-
-- Los participantes **clonan** con `git clone` sin crear cuenta ni generar PAT.
-- Solo los instructores tienen permisos de escritura; la rama `main` queda protegida.
-- Objetivo: cero fricción en el paso 01 (clonar y correr) cuando son ~10 personas en paralelo.
-
-Si en el futuro hace falta contribuir código al repo del taller, eso se coordina con los instructores; el trabajo del workshop se hace en local (o en forks personales).
-
-## Features
-
-- CRUD de **customers** vía API REST
-- Entidad **interactions** (relación 1:N con customers)
-- Capas: Route → Controller → Service → Repository
-- Seed de datos al arranque (ejercicio paso 05: desactivar)
-- Frontend vanilla JS (Bootstrap 5)
-
-## Technologies
-
-- **Backend:** Node.js + Express.js + **MySQL** (migración a SQLite en paso 04 del taller)
-- **Frontend:** HTML, Bootstrap 5, Vanilla JavaScript
-
-## Project Structure
-
-```
-Customer-Management-ExpressJS-Backend/   # API REST
-Customer-Management-Native-Frontend/     # Backoffice vanilla JS
-docs/workshop/                           # Guías del taller
-docker-compose.yml                       # MySQL opcional (pasos 01–03)
+```bash
+git clone <url-del-repo>
+cd simple-crm-express-workshop/Customer-Management-ExpressJS-Backend
+npm install
+cp .env.example .env
 ```
 
-## Prerequisites
+### 2. Levantar MySQL
 
-- Node.js LTS + npm
-- **MySQL** instalado y corriendo **o** Docker Compose (solo pasos 01–03; tras el paso 04 ya no hace falta MySQL)
-- Cursor Pro+, git
-
-## Installation and Setup
-
-### Option A — Docker Compose (recommended)
-
-From the repo root:
+Desde la **raíz del repositorio**:
 
 ```bash
 docker compose up -d
-# Wait until MySQL is healthy (~30s)
-cd Customer-Management-ExpressJS-Backend
-npm install
-npm start
 ```
 
-Default credentials (match `database/connection.js`):
+El contenedor aplica `database/schema.sql` al iniciar (tablas `customers` e `interactions`).
 
-| Variable | Default |
-|----------|---------|
-| `DB_HOST` | `localhost` |
-| `DB_USER` | `root` |
-| `DB_PASSWORD` | `1234` |
-| `DB_NAME` | `customer_manage` |
-
-### Option B — Local MySQL
-
-1. Create database and schema:
-
-```bash
-mysql -u root -p < Customer-Management-ExpressJS-Backend/database/schema.sql
-```
-
-2. Start backend:
+### 3. Iniciar el backend
 
 ```bash
 cd Customer-Management-ExpressJS-Backend
-npm install
 npm start
 ```
 
-The server runs at `http://localhost:3000`. On first start, **seed data** is loaded if the `customers` table is empty.
+La API queda en [http://localhost:3000](http://localhost:3000). En el primer arranque se ejecuta un seed con datos de ejemplo (`RUN_SEED=true` por defecto).
 
-### Frontend
+### 4. Abrir el frontend
 
-Open `Customer-Management-Native-Frontend/index.html` in a browser (with the backend running).
+Abrí en el navegador:
 
-## API Endpoints
+```text
+Customer-Management-Native-Frontend/index.html
+```
 
-| Method | Route | Description |
-|--------|-------|-------------|
-| GET | `/customers` | List all customers |
-| POST | `/customers` | Create customer |
-| GET | `/customers/:id` | Get customer by id |
-| PUT | `/customers/:id` | Update customer |
-| DELETE | `/customers/:id` | Delete customer |
-| GET | `/customers/:id/interactions` | List interactions |
-| POST | `/customers/:id/interactions` | Create interaction |
+El frontend apunta a `http://localhost:3000` (`config.js`). No hace falta un servidor de estáticos: podés abrir el HTML directamente.
 
-Optional query params on `GET /customers`:
+## Estructura del repositorio
 
-- `?name=Kamal` — filter by name (partial match)
-- `?minSalary=50000&maxSalary=100000` — filter by salary range
+```text
+├── Customer-Management-ExpressJS-Backend/   # API REST
+│   ├── controllers/                         # Handlers HTTP
+│   ├── services/                            # Lógica de negocio
+│   ├── repositories/                        # Acceso a datos (SQL)
+│   ├── routes/                              # Rutas Express
+│   ├── database/                            # Conexión, schema, seed
+│   ├── tests/                               # Plantillas Jest (post-migración)
+│   └── server.js
+├── Customer-Management-Native-Frontend/     # UI CRUD
+├── docs/workshop/                           # Guías de ejercicios
+└── docker-compose.yml                       # MySQL local
+```
 
-### Create interaction (JSON body)
+Arquitectura en capas: `routes → controllers → services → repositories`.
+
+## API
+
+Base: `http://localhost:3000`
+
+### Customers
+
+| Método | Ruta | Descripción |
+|--------|------|-------------|
+| `GET` | `/customers` | Listar (filtros opcionales: `name`, `minSalary` + `maxSalary`) |
+| `GET` | `/customers/:id` | Obtener uno |
+| `POST` | `/customers` | Crear |
+| `PUT` | `/customers/:id` | Actualizar |
+| `DELETE` | `/customers/:id` | Eliminar |
+
+**Body de creación/actualización:**
 
 ```json
 {
-  "description": "Follow-up call",
-  "interactionDate": "2025-04-01"
+  "name": "Ana Pérez",
+  "address": "Calle Falsa 123",
+  "salary": 75000
 }
 ```
 
-## Workshop exercises
+### Interactions
 
-| Paso | Tema | Notas |
-|------|------|-------|
-| 01 | Clonar repo | — |
-| 02 | Entender proyecto | Capas Express |
-| 03 | README | — |
-| 04 | MySQL → SQLite | Ver [docs/workshop/04-mysql-to-sqlite.md](docs/workshop/04-mysql-to-sqlite.md) |
-| 05 | Quitar seed | `RUN_SEED=false npm start` o eliminar llamada en `server.js` |
-| 06 | Tests | Ver `Customer-Management-ExpressJS-Backend/tests/README.md` |
-| 07 | Cursor Rules | — |
-| 08 | Frontend interactions | Extender backoffice vanilla (pendiente en taller) |
-| 09 | E2E Playwright | — |
-| 10 | SDD + BacklogMD | — |
+| Método | Ruta | Descripción |
+|--------|------|-------------|
+| `GET` | `/customers/:id/interactions` | Listar interacciones del customer |
+| `POST` | `/customers/:id/interactions` | Crear interacción |
 
-## Differences from the original (Nugi29)
+**Body de creación:**
 
-| Aspect | Nugi29 original | This fork |
-|--------|-----------------|-----------|
-| Table name | `customer` | `customers` |
-| Routes | `/customer/get-all`, etc. | REST `/customers` |
-| Architecture | SQL in routes | Route → Controller → Service → Repository |
-| Domain | Customers only | Customers + interactions |
-| Seed | Manual SQL in README | Automatic on startup |
-| Tests | None | Added post-paso 04 (see tests/) |
+```json
+{
+  "description": "Llamada de seguimiento",
+  "interactionDate": "2025-03-10"
+}
+```
 
-Legacy schema reference: `Customer-Management-ExpressJS-Backend/sql.txt`
-
-## Environment variables
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `DB_HOST` | `localhost` | MySQL host |
-| `DB_USER` | `root` | MySQL user |
-| `DB_PASSWORD` | `1234` | MySQL password |
-| `DB_NAME` | `customer_manage` | Database name |
-| `PORT` | `3000` | HTTP port |
-| `RUN_SEED` | `true` | Set to `false` to skip seed (exercise 05) |
-
-## Tests
-
-Before step 04, `npm test` prints a reminder. After migrating to SQLite and implementing tests (step 06), run:
+### Ejemplo rápido
 
 ```bash
-npm test
+curl http://localhost:3000/customers
+curl -X POST http://localhost:3000/customers \
+  -H "Content-Type: application/json" \
+  -d "{\"name\":\"Ana\",\"address\":\"Bs As\",\"salary\":50000}"
 ```
+
+## Variables de entorno
+
+Definidas en `Customer-Management-ExpressJS-Backend/.env` (plantilla: `.env.example`):
+
+| Variable | Default | Descripción |
+|----------|---------|-------------|
+| `DB_HOST` | `localhost` | Host de MySQL |
+| `DB_USER` | `root` | Usuario |
+| `DB_PASSWORD` | `1234` | Contraseña (coincide con `docker-compose.yml`) |
+| `DB_NAME` | `customer_manage` | Nombre de la base |
+| `PORT` | `3000` | Puerto del servidor |
+| `RUN_SEED` | `true` | Si no es `false`, siembra datos al arrancar (solo si la tabla está vacía) |
+
+## Frontend
+
+Páginas en `Customer-Management-Native-Frontend/`:
+
+- **Show All** — listado
+- **Add / Search / Update / Delete** — operaciones CRUD
+
+## Workshop
+
+Este repo es el punto de partida del workshop. El ejercicio principal está documentado en:
+
+- [docs/workshop/04-mysql-to-sqlite.md](docs/workshop/04-mysql-to-sqlite.md) — migrar MySQL → SQLite con `better-sqlite3`
+- [tests/README.md](Customer-Management-ExpressJS-Backend/tests/README.md) — implementar tests con Jest + Supertest (después de la migración)
 
 ## Troubleshooting
 
-### `ER_NOT_SUPPORTED_AUTH_MODE` al hacer `npm start`
+| Problema | Qué revisar |
+|----------|-------------|
+| El servidor no arranca | `docker compose ps` — MySQL debe estar healthy; credenciales en `.env` |
+| Frontend vacío o errores de red | Backend en `:3000`; CORS ya está habilitado |
+| Seed no inserta nada | Normal si `customers` ya tiene filas; o `RUN_SEED=false` |
+| Puerto 3306 ocupado | Otro MySQL local; detenerlo o cambiar el mapeo en `docker-compose.yml` |
 
-MySQL 8 usa por defecto el plugin `caching_sha2_password`. Este fork usa **`mysql2`** (no el paquete `mysql` legacy) para conectarse correctamente.
+## Licencia
 
-Si el error persiste:
-
-1. Reinstalar dependencias: `npm install` (debe quedar `mysql2` en `package.json`, no `mysql`).
-2. Si usás **Docker Compose** y el contenedor ya existía antes del fix, recrearlo:
-   ```bash
-   docker compose down -v
-   docker compose up -d
-   ```
-3. Si usás **MySQL local** con otro usuario/contraseña, exportá las variables antes de `npm start`:
-   ```bash
-   export DB_USER=root DB_PASSWORD=tu_password
-   npm start
-   ```
-4. Aplicar el schema si la base está vacía:
-   ```bash
-   mysql -u root -p < database/schema.sql
-   ```
-
-### `ECONNREFUSED` o "Failed to start server"
-
-MySQL no está corriendo. Usá `docker compose up -d` o iniciá tu servicio MySQL local.
-
-## License
-
-Educational use. Clone and adaptations based on the open-source project by [Nugi29](https://github.com/Nugi29).
+ISC
