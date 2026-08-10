@@ -1,34 +1,38 @@
 ---
-description: Mejores prácticas de frontend con HTML/JS vanilla y Tailwind CSS
-globs: Customer-Management-Native-Frontend/**/*.html, Customer-Management-Native-Frontend/**/*.js, Customer-Management-Native-Frontend/**/*.css
+description: Frontend vanilla (HTML/JS/CSS) + Tailwind en Customer-Management-Native-Frontend. Objetivo post-migración desde Bootstrap.
+globs: Customer-Management-Native-Frontend/**
 alwaysApply: false
 ---
 
 # Frontend Best Practices (Vanilla + Tailwind)
 
-> **Alcance:** `Customer-Management-Native-Frontend/**`. No aplica al backend Express.
+> Migración en curso: no usar Bootstrap ni handlers inline. Referencia: `@Customer-Management-Native-Frontend/config.js`.
 
-## Estructura del proyecto
+## Estructura
 
 ```
 Customer-Management-Native-Frontend/
-  index.html          # markup semántico + layout
-  app.js              # init, eventos, render
-  config.js           # API_BASE y constantes
-  styles/             # opcional: @layer components con @apply
+  index.html              # listado principal
+  config.js               # API_BASE y constantes
+  addCustomer.html/js     # una página + un script por feature
+  searchCustomer.html/js
+  updateCustomer.html/js
+  deleteCustomer.html/js
+  styles/
+    main.css              # @tailwind + @apply para patrones repetidos
 ```
 
-- Una página HTML por feature (`addCustomer.html`, `searchCustomer.html`, …).
-- Un script JS por página, más `config.js` compartido.
+- Una página HTML + un JS por feature.
+- `config.js` centraliza `API_BASE`; sin URLs hardcodeadas en otros archivos.
 - Nav idéntica en todas las páginas; sin IDs duplicados (usar clases o `data-*`).
 
-## HTML vanilla
+## HTML
 
 - `<!doctype html>`, `lang`, charset UTF-8, viewport responsive.
-- Un solo `<h1>` por página; jerarquía de headings sin saltos.
+- Un `<h1>` por página; jerarquía de headings sin saltos.
 - Elementos semánticos: `<header>`, `<nav>`, `<main>`, `<form>`, `<section>`.
-- Formularios con `method` y `action` correctos; botones con `type` explícito.
-- Cada `<input>` con `<label for="id">` que coincida con el `id` real del campo.
+- Cada `<input>` con `<label for="id">` alineado con el `id` real del campo.
+- Botones con `type` explícito; sin `onclick`/`onchange` inline.
 - Tablas con `<caption>`, `<thead>`, `<tbody>`, `<th scope="col">`.
 
 ```html
@@ -43,15 +47,13 @@ Customer-Management-Native-Frontend/
 <input id="txtAddress" type="text" class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2" />
 ```
 
-## JavaScript vanilla
+## JavaScript
 
 - Registrar `init()` en `DOMContentLoaded`; no ejecutar lógica en el scope global al cargar.
-- Separar capas: **UI** (DOM, eventos, render) vs **API** (`fetch`, headers, JSON).
-- Funciones puras para transformar datos; funciones de render que reciben datos y no hacen `fetch`.
-- Eventos con `addEventListener`; nunca `onclick`/`onchange` inline en HTML.
-- Preferir `createElement` o `<template>` sobre `innerHTML` con strings largos.
-- Validar inputs antes de `fetch`; mostrar feedback visible (no solo `console.error`).
-- Comprobar `response.ok` antes de parsear JSON; contemplar estados loading, error y empty.
+- Capas: **UI** (DOM, eventos, render) vs **API** (`fetch`, headers, JSON).
+- Funciones de render reciben datos y no hacen `fetch`.
+- Eventos con `addEventListener`; validar inputs antes de `fetch`.
+- Comprobar `response.ok` antes de parsear JSON; estados loading, error y empty visibles.
 
 ```javascript
 // ❌ MAL
@@ -60,11 +62,6 @@ fetch(url).then(r => r.json()).then(console.log);
 
 // ✅ BIEN
 document.addEventListener('DOMContentLoaded', init);
-
-function init() {
-  document.getElementById('btnAddCustomer')
-    .addEventListener('click', handleAddCustomer);
-}
 
 async function createCustomer(data) {
   const response = await fetch(`${API_BASE}/customers`, {
@@ -77,16 +74,13 @@ async function createCustomer(data) {
 }
 ```
 
-## Tailwind CSS para componentes
+## Tailwind en HTML
 
-- **Utility-first:** clases Tailwind en el markup; evitar `style=""` inline.
-- **CDN Play** para prototipos; migrar a build local con `tailwind.config.js` si crece el proyecto.
-- **Orden de clases:** layout → spacing → typography → color → estados (`hover:`, `focus:`).
-- **Mobile-first:** base sin prefijo, luego `sm:`, `md:`, `lg:`.
-- **Estados interactivos:** `focus-visible:ring-2`, `disabled:opacity-50`, `hover:bg-*`.
-- **`@apply`:** solo en `styles/*.css` para patrones repetidos 3+ veces (p. ej. `.btn-primary`).
-- **Design tokens:** escala de Tailwind (`text-gray-700`, `bg-blue-600`); evitar hex arbitrarios.
-- Componentes reutilizables con `data-component="nombre"` o clases agrupadas vía `@apply`.
+- Utility-first en markup; sin `style=""` inline.
+- Mobile-first: base → `sm:` → `md:` → `lg:`.
+- Orden de clases: layout → spacing → typography → color → estados (`hover:`, `focus:`).
+- Design tokens de Tailwind (`text-gray-700`, `bg-blue-600`); evitar hex arbitrarios.
+- Estados: `focus-visible:ring-2`, `disabled:opacity-50`, `hover:bg-*`.
 
 ```html
 <!-- ❌ MAL -->
@@ -100,29 +94,42 @@ async function createCustomer(data) {
 </nav>
 ```
 
-## Accesibilidad (a11y)
+## CSS (`styles/*.css`)
+
+- Solo para patrones repetidos 3+ veces; preferir utilities en HTML.
+- Estructura: `@tailwind base/components/utilities` + `@layer components { ... }`.
+- `@apply` con utilities de Tailwind; sin propiedades CSS que dupliquen utilities.
+- Enlazar desde HTML: `<link rel="stylesheet" href="styles/main.css">`.
+
+```css
+/* ❌ MAL */
+.btn-primary {
+  background-color: #2563eb;
+  padding: 8px 16px;
+  border-radius: 6px;
+}
+
+/* ✅ BIEN */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+  .btn-primary {
+    @apply px-4 py-2 rounded-md bg-blue-600 text-white hover:bg-blue-700 focus-visible:ring-2;
+  }
+}
+```
+
+## Accesibilidad
 
 - `lang` en `<html>` coherente con el idioma del contenido.
 - Botones reales (`<button>`), no `<div onclick>`.
-- Contraste suficiente con la paleta Tailwind.
-- Navegación por teclado: `focus-visible:ring-*` en links y botones.
-- `aria-label` solo en controles sin texto visible (icon-only).
-- Errores de formulario con `aria-describedby` y `role="alert"`.
+- `focus-visible:ring-*` en links y botones; `aria-describedby` + `role="alert"` en errores de formulario.
 
-## Prácticas a evitar
+## Evitar
 
-- `innerHTML` con datos de usuario sin sanitizar → riesgo XSS.
-- Mezclar Bootstrap y Tailwind en la misma página.
+- Bootstrap + Tailwind en la misma página.
+- `innerHTML` con datos de usuario sin sanitizar (XSS).
 - CSS custom masivo que duplica utilities de Tailwind.
-- URLs hardcodeadas fuera de `config.js`.
 - Labels incorrectos o desincronizados con el campo real.
-- Tablas renderizadas sin `<thead>` o encabezados de columna.
-
-## Checklist
-
-- [ ] HTML semántico con labels/`for`/`id` correctos
-- [ ] Tailwind mobile-first, sin estilos inline
-- [ ] JS con init, render y API separados; sin handlers inline
-- [ ] Fetch con `response.ok`, errores visibles y estados loading/empty
-- [ ] Tabla/lista accesible; focus visible en interactivos
-- [ ] Probado en viewport móvil y desktop
