@@ -1,3 +1,5 @@
+require('dotenv').config();
+
 const express = require('express');
 const bodyParser = require('body-parser');
 const cors = require('cors');
@@ -47,7 +49,8 @@ async function startServer() {
 
 startServer().catch((error) => {
   console.error('Failed to start server:', error.message || error);
-  console.error('Ensure MySQL is running and schema is applied. See README.md or docker compose up -d');
+  console.error('Ensure the SQLite database can be created at data/crm.db. See README.md');
+
   process.exit(1);
 });
 

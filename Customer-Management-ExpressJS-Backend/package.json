@@ -1,20 +1,27 @@
 {
   "name": "simple-crm-express",
   "version": "1.0.0",
-  "description": "Workshop CRM — Node.js + Express + MySQL (migración a SQLite en paso 04)",
+  "description": "Workshop CRM — Node.js + Express + SQLite (better-sqlite3)",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "echo \"Ejecutar después del paso 04 (migración a SQLite). Ver tests/README.md\" && exit 1"
+    "test": "jest --runInBand"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "setupFiles": [
+      "<rootDir>/tests/setup.js"
+    ]
   },
   "keywords": [],
   "author": "Ingenia (fork workshop basado en Nugi29)",
   "license": "ISC",
   "dependencies": {
+    "better-sqlite3": "^12.11.1",
     "body-parser": "^2.2.0",
     "cors": "^2.8.5",
-    "express": "^5.1.0",
-    "mysql2": "^3.14.0"
+    "dotenv": "^17.4.2",
+    "express": "^5.1.0"
   },
   "devDependencies": {
     "jest": "^29.7.0",

@@ -1,30 +1,18 @@
-const mysql = require('mysql2');
+const Database = require('better-sqlite3');
+const fs = require('fs');
+const path = require('path');
 
-const pool = mysql.createPool({
-  host: process.env.DB_HOST || 'localhost',
-  user: process.env.DB_USER || 'root',
-  password: process.env.DB_PASSWORD || '1234',
-  database: process.env.DB_NAME || 'customer_manage',
-  waitForConnections: true,
-  connectionLimit: 10,
-});
-
-function query(sql, params = []) {
-  return new Promise((resolve, reject) => {
-    pool.query(sql, params, (err, results) => {
-      if (err) reject(err);
-      else resolve(results);
-    });
-  });
+const dataDir = path.join(__dirname, '..', 'data');
+if (!fs.existsSync(dataDir)) {
+  fs.mkdirSync(dataDir, { recursive: true });
 }
 
-function getConnection() {
-  return new Promise((resolve, reject) => {
-    pool.getConnection((err, connection) => {
-      if (err) reject(err);
-      else resolve(connection);
-    });
-  });
-}
+const dbPath = process.env.DB_PATH || path.join(dataDir, 'crm.db');
+const db = new Database(dbPath);
 
-module.exports = { pool, query, getConnection };
+db.pragma('foreign_keys = ON');
+
+const schemaSql = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
+db.exec(schemaSql);
+
+module.exports = { db };

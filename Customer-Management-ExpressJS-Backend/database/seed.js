@@ -1,4 +1,4 @@
-const { query } = require('./connection');
+const { db } = require('./connection');
 
 const customers = [
   { name: 'Kamal', address: 'Gampaha', salary: 30000 },
@@ -20,31 +20,39 @@ const interactions = [
   { customerIndex: 2, description: 'Billing inquiry resolved', interactionDate: '2025-03-10' },
 ];
 
-async function seedDatabase() {
-  const existing = await query('SELECT COUNT(*) AS count FROM customers');
-  if (existing[0].count > 0) {
+function seedDatabase() {
+  const existing = db.prepare('SELECT COUNT(*) AS count FROM customers').get();
+  if (existing.count > 0) {
     console.log('Seed skipped: customers table already has data.');
     return;
   }
 
   console.log('Running database seed...');
 
-  for (const customer of customers) {
-    await query(
-      'INSERT INTO customers (name, address, salary) VALUES (?, ?, ?)',
-      [customer.name, customer.address, customer.salary]
-    );
-  }
+  const insertCustomer = db.prepare(
+    'INSERT INTO customers (name, address, salary) VALUES (?, ?, ?)'
+  );
+  const insertInteraction = db.prepare(
+    'INSERT INTO interactions (customer_id, description, interaction_date) VALUES (?, ?, ?)'
+  );
 
-  const rows = await query('SELECT id FROM customers ORDER BY id ASC');
-  for (const interaction of interactions) {
-    const customerId = rows[interaction.customerIndex].id;
-    await query(
-      'INSERT INTO interactions (customer_id, description, interaction_date) VALUES (?, ?, ?)',
-      [customerId, interaction.description, interaction.interactionDate]
-    );
-  }
+  const runSeed = db.transaction(() => {
+    for (const customer of customers) {
+      insertCustomer.run(customer.name, customer.address, customer.salary);
+    }
 
+    const rows = db.prepare('SELECT id FROM customers ORDER BY id ASC').all();
+    for (const interaction of interactions) {
+      const customerId = rows[interaction.customerIndex].id;
+      insertInteraction.run(
+        customerId,
+        interaction.description,
+        interaction.interactionDate
+      );
+    }
+  });
+
+  runSeed();
   console.log(`Seed complete: ${customers.length} customers, ${interactions.length} interactions.`);
 }
 
