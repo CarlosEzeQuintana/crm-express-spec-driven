@@ -12,19 +12,16 @@ alwaysApply: false
 
 ```
 Customer-Management-Native-Frontend/
-  index.html              # listado principal
+  index.html              # backoffice unificado (customers + interactions)
   config.js               # API_BASE y constantes
-  addCustomer.html/js     # una página + un script por feature
-  searchCustomer.html/js
-  updateCustomer.html/js
-  deleteCustomer.html/js
+  app.js                  # UI + capa API
   styles/
     main.css              # @tailwind + @apply para patrones repetidos
 ```
 
-- Una página HTML + un JS por feature.
+- Una sola página (`index.html`) + `app.js` para toda la UI.
 - `config.js` centraliza `API_BASE`; sin URLs hardcodeadas en otros archivos.
-- Nav idéntica en todas las páginas; sin IDs duplicados (usar clases o `data-*`).
+- Sin IDs duplicados (usar clases o `data-*`).
 
 ## HTML
 

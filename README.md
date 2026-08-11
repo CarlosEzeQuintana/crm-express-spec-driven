@@ -139,10 +139,11 @@ Definidas en `Customer-Management-ExpressJS-Backend/.env` (plantilla: `.env.exam
 
 ## Frontend
 
-Páginas en `Customer-Management-Native-Frontend/`:
+Backoffice unificado en `Customer-Management-Native-Frontend/index.html`:
 
-- **Show All** — listado
-- **Add / Search / Update / Delete** — operaciones CRUD
+- Tabla de customers con CRUD
+- Panel de interactions del customer seleccionado
+- Formulario de alta de interactions
 
 ## Workshop
 
