@@ -11,6 +11,12 @@ export default function globalSetup() {
   );
 
   if (fs.existsSync(dbPath)) {
-    fs.unlinkSync(dbPath);
+    try {
+      fs.unlinkSync(dbPath);
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'EBUSY') {
+        throw err;
+      }
+    }
   }
 }

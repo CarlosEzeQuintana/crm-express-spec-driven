@@ -7,6 +7,9 @@ function init() {
   document.getElementById('btnClearCustomer').addEventListener('click', clearCustomerForm);
   document.getElementById('btnDeleteCustomer').addEventListener('click', handleDeleteCustomer);
   document.getElementById('btnRefreshCustomers').addEventListener('click', loadCustomers);
+  document.getElementById('btnExportCsv').addEventListener('click', handleExportCustomers);
+  document.getElementById('customerFiltersForm').addEventListener('submit', handleFilterSubmit);
+  document.getElementById('btnClearFilters').addEventListener('click', clearCustomerFilters);
   document.getElementById('interactionForm').addEventListener('submit', handleInteractionSubmit);
 
   document.getElementById('txtInteractionDate').value = todayISO();
@@ -29,8 +32,10 @@ async function apiFetch(url, options = {}) {
   return response.json();
 }
 
-function getCustomers() {
-  return apiFetch(`${API_BASE}/customers`);
+function getCustomers(filters = new URLSearchParams()) {
+  const qs = filters.toString();
+  const url = qs ? `${API_BASE}/customers?${qs}` : `${API_BASE}/customers`;
+  return apiFetch(url);
 }
 
 function createCustomer(data) {
@@ -67,6 +72,81 @@ function createInteraction(customerId, data) {
 
 // --- Customers UI ---
 
+function buildCustomerFilterParams() {
+  const params = new URLSearchParams();
+  const name = document.getElementById('txtFilterName').value.trim();
+  const minSalary = document.getElementById('txtFilterMinSalary').value;
+  const maxSalary = document.getElementById('txtFilterMaxSalary').value;
+
+  if (name) params.set('name', name);
+  if (minSalary !== '' && maxSalary !== '') {
+    params.set('minSalary', minSalary);
+    params.set('maxSalary', maxSalary);
+  }
+  return params;
+}
+
+function handleFilterSubmit(e) {
+  e.preventDefault();
+  loadCustomers();
+}
+
+function clearCustomerFilters() {
+  document.getElementById('txtFilterName').value = '';
+  document.getElementById('txtFilterMinSalary').value = '';
+  document.getElementById('txtFilterMaxSalary').value = '';
+  loadCustomers();
+}
+
+function localDateISO() {
+  const d = new Date();
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function buildExportUrl() {
+  const params = buildCustomerFilterParams();
+  params.set('exportDate', localDateISO());
+  return `${API_BASE}/customers/export?${params.toString()}`;
+}
+
+function buildExportFilename() {
+  return `customers-${localDateISO()}.csv`;
+}
+
+async function exportCustomersCsv() {
+  const response = await fetch(buildExportUrl());
+  if (!response.ok) {
+    let message = `HTTP ${response.status}`;
+    try {
+      const body = await response.json();
+      if (body.message) message = body.message;
+    } catch (_) { /* CSV error body */ }
+    throw new Error(message);
+  }
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const filename = buildExportFilename();
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+async function handleExportCustomers() {
+  hideAlert('customerAlert');
+  try {
+    await exportCustomersCsv();
+  } catch (err) {
+    showAlert('customerAlert', err.message, 'danger');
+  }
+}
+
 async function loadCustomers() {
   const loading = document.getElementById('customersLoading');
   const empty = document.getElementById('customersEmpty');
@@ -78,7 +158,7 @@ async function loadCustomers() {
   hideAlert('customerAlert');
 
   try {
-    const customers = await getCustomers();
+    const customers = await getCustomers(buildCustomerFilterParams());
     loading.classList.add('d-none');
 
     if (customers.length === 0) {

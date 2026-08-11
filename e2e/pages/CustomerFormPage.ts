@@ -1,4 +1,4 @@
-import { type Locator, type Page, expect } from '@playwright/test';
+import { type Download, type Locator, type Page, expect } from '@playwright/test';
 import {
   type CustomerData,
   formatSalaryForTable,
@@ -21,6 +21,13 @@ export class CustomerFormPage {
   readonly customersEmpty: Locator;
   readonly customersLoading: Locator;
   readonly selectedCustomerLabel: Locator;
+  readonly filterForm: Locator;
+  readonly filterNameInput: Locator;
+  readonly filterMinSalaryInput: Locator;
+  readonly filterMaxSalaryInput: Locator;
+  readonly filterApplyButton: Locator;
+  readonly filterClearButton: Locator;
+  readonly exportCsvButton: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -37,6 +44,13 @@ export class CustomerFormPage {
     this.customersEmpty = page.locator('#customersEmpty');
     this.customersLoading = page.locator('#customersLoading');
     this.selectedCustomerLabel = page.locator('#selectedCustomerLabel');
+    this.filterForm = page.getByTestId('customer-filters-form');
+    this.filterNameInput = page.getByTestId('filter-name');
+    this.filterMinSalaryInput = page.getByTestId('filter-min-salary');
+    this.filterMaxSalaryInput = page.getByTestId('filter-max-salary');
+    this.filterApplyButton = page.getByTestId('filter-apply');
+    this.filterClearButton = page.getByTestId('filter-clear');
+    this.exportCsvButton = page.getByTestId('export-csv');
   }
 
   async goto() {
@@ -125,5 +139,47 @@ export class CustomerFormPage {
 
   async expectRowCount(count: number) {
     await expect(this.customersTable.locator('tr')).toHaveCount(count);
+  }
+
+  async applyFilters(filters: {
+    name?: string;
+    minSalary?: number;
+    maxSalary?: number;
+  }) {
+    if (filters.name !== undefined) {
+      await this.filterNameInput.fill(filters.name);
+    }
+    if (filters.minSalary !== undefined) {
+      await this.filterMinSalaryInput.fill(String(filters.minSalary));
+    }
+    if (filters.maxSalary !== undefined) {
+      await this.filterMaxSalaryInput.fill(String(filters.maxSalary));
+    }
+    await this.filterApplyButton.click();
+    await this.waitForTableLoaded();
+  }
+
+  async clearFilters() {
+    await this.filterClearButton.click();
+    await this.waitForTableLoaded();
+  }
+
+  async expectCustomerNotInTable(name: string) {
+    await expect(this.customersTable.locator('tr', { hasText: name })).toHaveCount(0);
+  }
+
+  async exportCsv(): Promise<Download> {
+    const downloadPromise = this.page.waitForEvent('download');
+    await this.exportCsvButton.click();
+    return downloadPromise;
+  }
+
+  async readDownloadContent(download: Download): Promise<string> {
+    const path = await download.path();
+    if (!path) {
+      throw new Error('Download path is unavailable');
+    }
+    const fs = await import('fs/promises');
+    return fs.readFile(path, 'utf-8');
   }
 }

@@ -4,6 +4,7 @@ const interactionController = require('../controllers/interactionController');
 
 const router = express.Router();
 
+router.get('/export', customerController.exportCustomers);
 router.get('/', customerController.list);
 router.post('/', customerController.create);
 router.get('/:id/interactions', interactionController.listByCustomer);

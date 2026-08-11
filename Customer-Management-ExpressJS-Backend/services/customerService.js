@@ -1,7 +1,13 @@
 const customerRepository = require('../repositories/customerRepository');
+const { customersToCsv } = require('../utils/csvExport');
 
 async function listCustomers(filters) {
   return customerRepository.findAll(filters);
+}
+
+async function exportCustomersCsv(filters) {
+  const rows = await customerRepository.findAll(filters);
+  return customersToCsv(rows);
 }
 
 async function getCustomer(id) {
@@ -40,6 +46,7 @@ async function deleteCustomer(id) {
 
 module.exports = {
   listCustomers,
+  exportCustomersCsv,
   getCustomer,
   createCustomer,
   updateCustomer,

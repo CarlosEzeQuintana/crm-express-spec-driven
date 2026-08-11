@@ -1,0 +1,39 @@
+---
+description: Exportación CSV de customers — backend y frontend (ADR-001, ADR-002)
+globs:
+  - Customer-Management-ExpressJS-Backend/**
+  - Customer-Management-Native-Frontend/**
+alwaysApply: false
+---
+
+# Exportación CSV de customers
+
+Referencia: `docs/architecture/adr/ADR-001-generacion-csv-backend.md`, `docs/architecture/adr/ADR-002-endpoint-export-customers.md`.
+
+## Backend
+
+- Serializar con **`csv-stringify`** en un util dedicado (`utils/csvExport.js`); no concatenación manual.
+- Columnas fijas, en orden: `id`, `name`, `address`, `salary`. Primera fila = header con esos nombres exactos.
+- UTF-8 **sin BOM**; escape RFC 4180 (comas, comillas, saltos de línea).
+- Sin resultados → HTTP **200** con CSV que contiene **solo la cabecera**.
+- Respuesta: body string CSV (no JSON) con:
+  - `Content-Type: text/csv; charset=utf-8`
+  - `Content-Disposition: attachment; filename="customers-YYYY-MM-DD.csv"`
+- Endpoint **`GET /customers/export`**, registrado **antes** de `GET /customers/:id`.
+- Query params idénticos al listado: `name`, `minSalary`, `maxSalary` (rango salarial solo si **ambos** params están presentes).
+- Extraer filtros a helper compartido (`parseCustomerFilters`) usado por list y export; reutilizar `customerRepository.findAll(filters)` sin duplicar SQL.
+- Param `exportDate`: validar formato `YYYY-MM-DD`; si inválido o ausente, fallback a fecha UTC del servidor.
+- Servicio de solo lectura: `exportCustomersCsv(filters)` invocado desde el controller de export.
+
+## Frontend
+
+- Descargar con **`fetch` + `response.blob()` + `<a download>`**; **no** usar `apiFetch` (asume JSON).
+- Al exportar, construir URL con filtros activos de la UI + `exportDate` local (`new Date()`, formato `YYYY-MM-DD`).
+- Reforzar nombre local con atributo `download` en el enlace de descarga.
+
+## Evitar
+
+- Generar CSV en el frontend o duplicar lógica de escape.
+- Mezclar contrato JSON/CSV en `GET /customers` (p. ej. `?format=csv`).
+- Duplicar parsing de filtros entre listado y exportación.
+- Alterar datos existentes durante la exportación.

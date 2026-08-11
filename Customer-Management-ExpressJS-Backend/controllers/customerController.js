@@ -1,4 +1,6 @@
 const customerService = require('../services/customerService');
+const { parseCustomerFilters } = require('../utils/parseCustomerFilters');
+const { resolveExportFilenameDate } = require('../utils/csvExport');
 
 function handleError(res, error) {
   const status = error.statusCode || 500;
@@ -7,14 +9,23 @@ function handleError(res, error) {
 
 async function list(req, res) {
   try {
-    const filters = {};
-    if (req.query.name) filters.name = req.query.name;
-    if (req.query.minSalary != null && req.query.maxSalary != null) {
-      filters.minSalary = Number(req.query.minSalary);
-      filters.maxSalary = Number(req.query.maxSalary);
-    }
+    const filters = parseCustomerFilters(req.query);
     const customers = await customerService.listCustomers(filters);
     res.json(customers);
+  } catch (error) {
+    handleError(res, error);
+  }
+}
+
+async function exportCustomers(req, res) {
+  try {
+    const filters = parseCustomerFilters(req.query);
+    const date = resolveExportFilenameDate(req.query.exportDate);
+    const csv = await customerService.exportCustomersCsv(filters);
+    res
+      .type('text/csv; charset=utf-8')
+      .set('Content-Disposition', `attachment; filename="customers-${date}.csv"`)
+      .send(csv);
   } catch (error) {
     handleError(res, error);
   }
@@ -66,6 +77,7 @@ async function remove(req, res) {
 
 module.exports = {
   list,
+  exportCustomers,
   getById,
   create,
   update,
